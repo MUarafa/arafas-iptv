@@ -644,7 +644,7 @@ export default [
 
   // ================================================================== 7. episodes
   {
-    name: "episode progress on S1E4 replaces S1E2 of the same series",
+    name: "episode progress on S1E4 keeps S1E2 of the same series too",
     async run({ open, expect, server, note }) {
       let app = await open({ storage: seeded(server, [episodeEntry(2, 900, 2400, 60e3)]), media: [{ match: "/series/", duration: 2400 }] });
       await app.eval(`__router.push('details', {kind:'series', id:'${SERIES_ID}'})`);
@@ -657,7 +657,7 @@ export default [
       let all = await allResume(app);
       note.push("keys " + J(Object.keys(all)));
       expect(all["episode:" + ep(4)], "S1E4 saved");
-      expect(!all["episode:" + ep(2)], "S1E2 removed");
+      expect(!!all["episode:" + ep(2)], "S1E2 keeps its place");
       expect.eq(all["episode:" + ep(4)].seriesId, SERIES_ID, "seriesId");
     },
   },
