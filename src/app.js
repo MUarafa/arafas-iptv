@@ -5166,7 +5166,18 @@ import {
             );
           }
         }
-        return !D.hidden && isSelectKey(i) ? (te(1), !0) : !r && (V(), focusElement(_), !0);
+        if (!D.hidden && isSelectKey(i)) return (te(1), !0);
+        // OK with the controls hidden is the viewer's quickest way to pause a film or episode:
+        // it pauses at once (and OK again resumes), with the controls shown and the focus on
+        // the Play/Pause button, so the next OK is the same toggle even once they have hidden.
+        // Live TV keeps the old behaviour (OK only shows the controls). Nothing to pause while
+        // the stream is still opening.
+        if (!n && !r && isSelectKey(i) && a.video && a.video.getAttribute("src")) {
+          let now = a.togglePause();
+          ((_.textContent = now ? "▶" : "❚❚"), now && ne(), V(), focusElement(_));
+          return !0;
+        }
+        return !r && (V(), focusElement(_), !0);
       },
     };
   }

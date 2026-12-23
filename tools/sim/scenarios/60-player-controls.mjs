@@ -88,6 +88,29 @@ export default [
     },
   },
   {
+    name: "OK with the controls hidden pauses at once; OK again resumes",
+    async run({ open, server, expect }) {
+      let app = await startFilm(open, server);
+      await app.tick(6500); // the controls hide by themselves
+      expect(!(await osdVisible(app)), "controls hidden before the test");
+      expect.eq((await video(app)).paused, false, "playing");
+      await app.key("ok", 500);
+      expect.eq((await video(app)).paused, true, "OK pauses straight away");
+      expect(await osdVisible(app), "controls shown while paused");
+      expect.eq(await focusText(app), "▶", "focus sits on the Play button");
+      await app.key("ok", 500);
+      expect.eq((await video(app)).paused, false, "OK again resumes");
+      expect.eq(await focusText(app), "❚❚", "button back to Pause");
+      // Paused, then the controls hide: OK still resumes in one press.
+      await app.key("ok", 500);
+      expect.eq((await video(app)).paused, true, "paused again");
+      await app.tick(6500);
+      expect(!(await osdVisible(app)), "controls hid while paused");
+      await app.key("ok", 500);
+      expect.eq((await video(app)).paused, false, "OK with hidden controls resumes a paused film");
+    },
+  },
+  {
     name: "Samsung Tizen key codes: Play/Pause (10252) toggles, Back (10009) leaves the player",
     async run({ open, server, expect }) {
       let app = await startFilm(open, server);
