@@ -53,6 +53,13 @@ cp -r app "$STAGE/app"
 STORE=""
 [ "${1:-}" = "store" ] && STORE=1
 
+# The store bundle leaves out the built-in public channel list (Free TV).
+if [ -n "$STORE" ]; then
+  npm run --silent build:store || { echo "store bundle build failed" >&2; exit 1; }
+  cp dist/store-app/bundle.js "$STAGE/app/bundle.js"
+  echo "store bundle: no Free TV"
+fi
+
 # secrets/accounts.json (the account list, seeded once on a TV with no saved accounts).
 if [ -z "$STORE" ] && [ -f secrets/accounts.json ]; then
   node -e '

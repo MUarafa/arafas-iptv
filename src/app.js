@@ -2333,6 +2333,8 @@ import {
   }
   var $n = ["@gmail.com", "@hotmail.com", "@yahoo.com", "@outlook.com", "@icloud.com"];
   var Qn = ["http://", "https://", ".com", ".net", ".tv", ":8080", ":80", ":2052"];
+  // Set by `npm run build:store` (esbuild --define); a plain build is the full app.
+  var STORE_BUILD = typeof __STORE_BUILD__ === "undefined" ? !1 : !!__STORE_BUILD__;
   var Yn = [
     {
       id: "xtream",
@@ -2365,7 +2367,9 @@ import {
         class: "welcome-options",
         "data-focus-memory": "welcome",
       });
-    for (let e of Yn) {
+    // The store build offers only the viewer's own account or playlist: no built-in public
+    // channel list (its rights are not ours to vouch for in a store review).
+    for (let e of Yn.filter((o) => !(STORE_BUILD && "free" === o.id))) {
       let t = createElement(
         "div",
         {

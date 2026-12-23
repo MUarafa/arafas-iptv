@@ -10,7 +10,7 @@ const traverse = _traverse.default || _traverse;
 // __globalThis__ is the bundle's own globalThis polyfill: it defines the property on
 // Object.prototype, reads it, then deletes it, so it resolves at run time by design.
 const KNOWN = new Set(`
-window document navigator localStorage sessionStorage location history screen console
+__STORE_BUILD__ window document navigator localStorage sessionStorage location history screen console
 setTimeout clearTimeout setInterval clearInterval requestAnimationFrame cancelAnimationFrame
 XMLHttpRequest fetch Headers Request Response AbortController FormData URL URLSearchParams
 Promise Symbol Proxy Reflect Math JSON Object Array String Number Boolean Date RegExp Error

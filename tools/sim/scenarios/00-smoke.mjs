@@ -21,4 +21,12 @@ export default [
       expect.eq((await app.state()).route, "welcome", "route");
     },
   },
+  {
+    name: "welcome offers Free TV in the full app, only Xtream and M3U in the store build (SIM_STORE=1)",
+    async run({ open, expect }) {
+      let app = await open({ storage: { "iptv:language": "en" } });
+      let ids = await app.eval("[...document.querySelectorAll('.welcome-option')].length");
+      expect.eq(ids, process.env.SIM_STORE ? 2 : 3, "welcome options");
+    },
+  },
 ];

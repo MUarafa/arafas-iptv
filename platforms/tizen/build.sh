@@ -47,6 +47,8 @@ if [ "${1:-}" != "store" ] && [ -f secrets/accounts.json ]; then
 fi
 
 if [ "${1:-}" = "store" ]; then
+  npm run --silent build:store
+  cp dist/store-app/bundle.js "$OUT/app/bundle.js"
   node tools/check-no-accounts.mjs "$OUT/app"
 fi
 
