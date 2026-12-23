@@ -119,4 +119,25 @@ export default [
       expect(p >= 0 && p < 30, "position after start over: " + p);
     },
   },
+  {
+    name: "R90 settings: Refresh playlist now drops the cached lists; the app opens with fresh lists unless that is turned off",
+    async run({ open, server, expect }) {
+      let cached = (app) => app.eval("Object.keys(localStorage).filter(function(k){return k.indexOf('iptv:cache:zz')===0}).length");
+      let stamp = { "iptv:lastRefresh": String(Date.now()), "iptv:cache:zz1": JSON.stringify({ value: [1], expires: Date.now() + 1e7 }) };
+      // On (the default): a start-up refresh even though the last one was a moment ago.
+      let app = await open({ storage: signedIn(server, stamp) });
+      await app.tick(1500);
+      expect.eq(await cached(app), 0, "cached lists dropped at start-up");
+      await app.close();
+      // Off: the one-day rule applies, so a recent copy is kept.
+      app = await open({ storage: signedIn(server, { ...stamp, "iptv:settings": { refreshOnStart: false, heroTeaser: false } }) });
+      await app.tick(1500);
+      expect.eq(await cached(app), 1, "recent cache kept when refresh-on-start is off");
+      // The button: clears the cache and reloads.
+      await click(app, rail("settings"));
+      await app.tick(1500);
+      let ok = await app.eval("(function(){var r=[].slice.call(document.querySelectorAll('.settings-row')).filter(function(x){return x.__key==='refreshPlaylist'})[0];if(!r)return -1;r.click();return Object.keys(localStorage).filter(function(k){return k.indexOf('iptv:cache:zz')===0}).length})()");
+      expect.eq(ok, 0, "Refresh playlist now cleared the cache (the row exists and ran)");
+    },
+  },
 ];

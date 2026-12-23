@@ -754,60 +754,46 @@ const scenarios = [
     },
   },
   {
-    name: "N20 pointer: hover focuses rail items, a resting pointer does not move focus, click activates, keys continue single-step",
+    name: "N20 pointer: hovering the menu and the category lists moves nothing, a click does; cards still follow the pointer",
     async run({ open, expect, note }) {
       let app = await open();
       await app.tick(2500);
+      let before = await st(app);
       for (let route of RAIL) {
         let c = await center(app, `.rail-item[data-route="${route}"]`);
         await mouse(app, "mousemove", c.x, c.y);
         await app.tick(60);
         let s = await st(app);
         valid(expect, s, "hover " + route);
-        expect.eq(s.railRoute, route, "hover focuses rail item");
+        expect.eq(s.railRoute, before.railRoute, "hovering " + route + " must not move focus in the menu");
+        expect(!(await app.eval("document.querySelector('nav.rail').classList.contains('expanded')")) || before.inRail, "hovering the menu must not expand it");
       }
-      // Pointer rests on "movies"; keys move focus; content changes under the pointer.
+      // A click does: it focuses and activates the item.
       let c = await center(app, '.rail-item[data-route="movies"]');
       await mouse(app, "mousemove", c.x, c.y);
-      let s = await press(app, expect, "down", 150);
-      expect.eq(s.railRoute, "series", "Down after hover moves one item from the hovered one");
-      await mouse(app, "mousemove", c.x, c.y); // Chromium re-sends at the same spot
-      s = await st(app);
-      expect.eq(s.railRoute, "series", "same-coordinate mousemove must not move focus");
-      // Click activates.
       await mouse(app, "click", c.x, c.y);
-      await app.tick(800);
-      s = await st(app);
+      await app.tick(1500);
+      let s = await st(app);
       valid(expect, s, "after click");
       expect.eq(s.route, "movies", "click on rail item navigates");
-      // Hover over a card in content, then a key press.
-      await app.tick(1000);
-      // While focus is in the rail it is expanded to 300 px and covers the left of the
-      // category column, so the pointer first visits a grid card (the rail collapses).
+      // Cards in the content still follow the pointer.
       let grid = await center(app, ".content .card");
       expect(grid, "a grid card to hover");
       await mouse(app, "mousemove", grid.x, grid.y);
       await sleep(400);
-      let card = await center(app, '.content .category-button[data-index="0"]');
-      note.push("hover target under the expanded rail: " + (await app.eval("Math.round(document.querySelector('nav.rail').getBoundingClientRect().width)")) + "px rail, category 0 centre x=" + (card && card.x));
-      expect(card, "a category button to hover");
-      await mouse(app, "mousemove", card.x, card.y);
       s = await st(app);
-      expect(/category-button/.test(s.cls), "hover focuses category button, got " + s.cls);
-      let b = s.idx;
-      s = await press(app, expect, "down", 150);
-      expect.eq(s.idx, b + 1, "Down after hovering a category moves one");
+      expect(/card/.test(s.cls || ""), "hover focuses a card, got " + s.cls);
+      // The category list does not: hovering a category button leaves focus where it was.
+      let card = await center(app, '.content .category-button[data-index="1"]');
+      expect(card, "a category button to hover");
+      let keep = await st(app);
+      await mouse(app, "mousemove", card.x, card.y);
+      let after = await st(app);
+      expect.eq(after.cls + after.idx, keep.cls + keep.idx, "hovering a category must not move focus");
       // Hover over nothing focusable keeps focus.
       await mouse(app, "mousemove", 1900, 1070);
       let s2 = await st(app);
-      expect.eq(s2.cls + s2.idx, s.cls + s.idx, "hover on a non-focusable area keeps focus");
-      // Pointer on rail "settings", then pointer on content, then Back: rail item of current route.
-      let set = await center(app, '.rail-item[data-route="settings"]');
-      await mouse(app, "mousemove", set.x, set.y);
-      await mouse(app, "mousemove", card.x, card.y + 1);
-      s = await press(app, expect, "back", 300);
-      note.push(`Back after hovering Settings then content on Movies focuses rail:${s.railRoute}`);
-      expect.eq(s.railRoute, "movies", "Back should focus the current route's rail item");
+      expect.eq(s2.cls + s2.idx, keep.cls + keep.idx, "hover on a non-focusable area keeps focus");
     },
   },
   {
@@ -1157,20 +1143,18 @@ const scenarios = [
     },
   },
   {
-    name: "N34 Magic Remote: pointer resting on the rail plus a 2 px hand jitter after Down must not pull focus back",
+    name: "N34 Magic Remote: a pointer resting on the menu does not take focus, keys keep working from where focus is",
     async run({ open, expect, note }) {
       let app = await open();
       await app.tick(2500);
+      let start = await st(app);
       let c = await center(app, '.rail-item[data-route="live"]');
       await mouse(app, "mousemove", c.x, c.y);
-      let s = await press(app, expect, "down", 150);
-      expect.eq(s.railRoute, "movies", "Down from hovered Live");
-      s = await press(app, expect, "down", 150);
-      expect.eq(s.railRoute, "series", "second Down");
       await mouse(app, "mousemove", c.x + 2, c.y + 1);
-      s = await st(app);
-      note.push("2 presses Down from Live, then a 2 px pointer jitter -> rail:" + s.railRoute);
-      expect.eq(s.railRoute, "series", "a tiny pointer jitter after key presses moved focus back to the item under the pointer");
+      let s = await st(app);
+      expect.eq(s.cls + s.idx + s.railRoute, start.cls + start.idx + start.railRoute, "pointer resting on the menu moved focus");
+      s = await press(app, expect, "down", 150);
+      valid(expect, s, "Down after a resting pointer");
     },
   },
   {

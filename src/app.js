@@ -414,6 +414,7 @@ import {
       heroTeaser: !0,
       heroTeaserSound: !0,
       seekThumbnails: !0,
+      refreshOnStart: !0,
     },
     settingsCache = null;
   function settings() {
@@ -4914,6 +4915,22 @@ import {
         }
         __lr(a.__pos || q || 0);
       }),
+      // Mouse / Magic Remote: a click anywhere on the picture (not on a button, the progress
+      // bar or a panel) pauses a film or episode, and another click resumes it. Live TV pauses
+      // the same way, but the next click does not continue the old moment: it reconnects and
+      // jumps to what is on air now.
+      B.addEventListener("click", (ev) => {
+        if (p || !epPanel.hidden || !se.hidden) return;
+        if (ev.target && ev.target.closest && ev.target.closest(".focusable, .quality-panel")) return;
+        if (!(a.video && a.video.getAttribute("src"))) return;
+        if (n && a.paused) {
+          ((a.__rt = 0), (_.textContent = "❚❚"), __lr(0, !0), V());
+          return void ev.preventDefault();
+        }
+        let now = a.togglePause();
+        ((_.textContent = now ? "▶" : "❚❚"), now && ne(), V());
+        ev.preventDefault();
+      }),
       B.addEventListener("focus-activate", (n) => {
         let s = n.target;
         if (s === _) {
@@ -7111,6 +7128,22 @@ import {
         ),
         t.appendChild(
           n(
+            "refreshPlaylist",
+            "Refresh playlist now",
+            "Fetches the channel, film and series lists again from the provider (use it when the provider has just fixed or changed something).",
+            "",
+          ),
+        ),
+        t.appendChild(
+          n(
+            "refreshOnStart",
+            "Refresh playlist when the app opens",
+            "Fetches the lists again every time the app starts, instead of reusing a copy up to a day old.",
+            e.refreshOnStart ? translate("settings.on") : translate("settings.off"),
+          ),
+        ),
+        t.appendChild(
+          n(
             "clearCache",
             "Clear cached lists",
             "Forces a fresh fetch of categories and listings.",
@@ -7186,6 +7219,15 @@ import {
           case "showChannelNumbers":
             saveSettings({
               showChannelNumbers: !n.showChannelNumbers,
+            });
+            break;
+          case "refreshPlaylist":
+            // Drop every cached list, then start over so the channel index and every screen
+            // load from the provider afresh.
+            return (le(), showToast("Refreshing the playlist…"), void setTimeout(() => location.reload(), 400));
+          case "refreshOnStart":
+            saveSettings({
+              refreshOnStart: !n.refreshOnStart,
             });
             break;
           case "clearCache":
@@ -7620,6 +7662,9 @@ import {
             if (Date.now() - keyAt < 1500 && Math.abs(lx - kx) + Math.abs(ly - ky) < 30) return;
             lastInputAt = Date.now();
             let t = target(e);
+            // The left menu and the category lists react to a click only: hovering over them
+            // must not open, move or expand anything.
+            if (t && t.closest && t.closest(".rail, .category-pane")) return;
             t && t !== focusedEl && focusElement(t, { exact: !0 });
           }),
           document.addEventListener("click", (e) => {
@@ -7699,7 +7744,7 @@ import {
             try {
               e = Number(localStorage.getItem(ae)) || 0;
             } catch (e) {}
-            if (e && now() - e < 864e5) return !1;
+            if (!settings().refreshOnStart && e && now() - e < 864e5) return !1;
             le();
             try {
               localStorage.setItem(ae, String(now()));

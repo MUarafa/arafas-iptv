@@ -111,6 +111,44 @@ export default [
     },
   },
   {
+    name: "a click on the picture pauses a film, another click resumes it",
+    async run({ open, server, expect }) {
+      let app = await startFilm(open, server);
+      await app.tick(6500);
+      let click = (sel) => app.eval("(function(){var n=document.querySelector(" + JSON.stringify(sel) + ");n.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));})()");
+      await click(".player-video");
+      await app.tick(500);
+      expect.eq((await video(app)).paused, true, "click pauses");
+      await click(".player-video");
+      await app.tick(500);
+      expect.eq((await video(app)).paused, false, "second click resumes");
+    },
+  },
+  {
+    name: "live TV: a click pauses, the next click reconnects to the live moment instead of resuming the old one",
+    async run({ open, server, expect }) {
+      let app = await open({ storage: signedIn(server, { "iptv:settings": { heroTeaser: false } }), media: [{ match: "/live/", duration: 0 }] });
+      await app.eval("document.querySelector('.rail-item[data-route=\"live\"]').click()");
+      await app.tick(2500);
+      await app.eval("document.querySelector('.channel-row').click()");
+      await app.tick(1000);
+      await app.eval("document.querySelector('.channel-row').click()");
+      await app.tick(6000);
+      expect.eq((await app.state()).route, "player", "playing live");
+      let loads = () => app.eval("window.__sim && __sim.mediaState ? __sim.mediaState().filter(function(m){return m.cls.indexOf('player-video')>=0}).map(function(m){return m.src||''}).join('|') : ''");
+      let before = await loads();
+      let click = () => app.eval("(function(){var n=document.querySelector('.player-video');n.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));})()");
+      await click();
+      await app.tick(600);
+      expect.eq((await video(app)).paused, true, "first click pauses live");
+      await click();
+      await app.tick(4000);
+      let v = await video(app);
+      expect.eq(v.paused, false, "second click plays again");
+      expect(v.t < 5, "reconnected at the live edge, not the old position (t=" + v.t + ")");
+    },
+  },
+  {
     name: "Samsung Tizen key codes: Play/Pause (10252) toggles, Back (10009) leaves the player",
     async run({ open, server, expect }) {
       let app = await startFilm(open, server);
