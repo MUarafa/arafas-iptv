@@ -1878,4 +1878,4 @@ html, body {
 .channel-row-name { text-align: left; }
 
 /* A hidden button stays hidden whatever its class says. */
-[hidden] { display: none !important; }
+.button[hidden], .osd-button[hidden] { display: none; }
