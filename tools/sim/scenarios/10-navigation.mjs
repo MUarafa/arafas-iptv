@@ -235,7 +235,33 @@ function monkey(seed, count, config) {
 
 // ------------------------------------------------------------------------------ scenarios
 
-export default [
+// Only OK changes section. These scenarios say "right" to mean "go into that section", so a
+// Right from a menu item of another section is made as the viewer now makes it: OK, then Right.
+function clickThenRight(scenario) {
+  return {
+    ...scenario,
+    run: (ctx) =>
+      scenario.run({
+        ...ctx,
+        async open(opts) {
+          let app = await ctx.open(opts),
+            key = app.key;
+          app.key = async function (name, after) {
+            if (name === "right") {
+              let other = await app.eval(
+                "(function(){var n=document.querySelector('.rail-item.focused');return !!n&&n.getAttribute('data-route')!==window.__router.current()})()",
+              );
+              if (other) await key.call(app, "ok", 60);
+            }
+            return key.call(app, name, after);
+          };
+          return app;
+        },
+      }),
+  };
+}
+
+const scenarios = [
   {
     name: "N01 rail: every Down/Up press moves exactly one item, ends stop (300 ms gap)",
     async run({ open, expect, note }) {
@@ -1240,3 +1266,5 @@ export default [
     },
   },
 ];
+
+export default scenarios.map(clickThenRight);
