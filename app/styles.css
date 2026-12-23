@@ -75,7 +75,7 @@
   --content-inset: 60px;
 
   --ease: cubic-bezier(0.2, 0, 0.2, 1);
-  --speed: 220ms;
+  --speed: 80ms;
 
   --card-poster-w: 200px;
   --card-poster-h: 300px;
@@ -469,7 +469,7 @@ html, body {
   top: 0;
   right: 0;
   padding: 0 0 80px var(--content-inset);
-  transition: transform 300ms var(--ease);
+  transition: transform 120ms var(--ease);
   will-change: transform;
 }
 
@@ -523,7 +523,7 @@ html, body {
 .row-track {
   position: relative;
   height: 100%;
-  transition: transform 300ms var(--ease);
+  transition: transform 120ms var(--ease);
   will-change: transform;
 }
 
@@ -677,7 +677,7 @@ html, body {
 
 .pane-scroll {
   position: relative;
-  transition: transform 260ms var(--ease);
+  transition: transform 120ms var(--ease);
   will-change: transform;
 }
 
@@ -1422,7 +1422,7 @@ html, body {
 .episodes-panel { max-height: 640px; }
 .episodes-panel-list {
   max-height: 520px;
-  transition: transform 160ms var(--ease);
+  transition: transform 90ms var(--ease);
 }
 
 .episodes-panel .quality-option { white-space: normal; }
@@ -1801,7 +1801,7 @@ html, body {
 
 .gs-status { font-size: 22px; color: #cfcfcf; padding: 8px 0 12px; }
 
-.gs-list { position: relative; transition: transform 200ms var(--ease); }
+.gs-list { position: relative; transition: transform 100ms var(--ease); }
 
 .gs-section {
   margin: 18px 0 10px;
@@ -1876,3 +1876,6 @@ html, body {
    room for whole words instead of collapsing to the narrowest it can be. */
 .pane-scroll > .channel-row { left: 0; right: 0; }
 .channel-row-name { text-align: left; }
+
+/* A hidden button stays hidden whatever its class says. */
+[hidden] { display: none !important; }

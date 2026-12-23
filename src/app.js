@@ -1981,8 +1981,7 @@ import {
           var at = Date.now();
           if (39 === lastDirKey && at - lastDirAt < 50) return;
           ((lastDirKey = 39), (lastDirAt = at), (lastInputAt = at));
-          var o = r.getAttribute("data-route");
-          o !== currentRoute() && navigateRoot(o, {});
+          // Right goes back into the screen that is open. Only OK changes screen.
           var k = 0;
           !(function f() {
             // The viewer moved on while the section was loading: do not pull focus away.
@@ -2858,15 +2857,7 @@ import {
       if (i[r] && i[r].position >= 60) return;
       return (delete i[r], void ci());
     }
-    ((function (e, t) {
-      if (!e) return;
-      let n = channelHealth();
-      for (let i of Object.keys(n)) {
-        let r = n[i];
-        (!r || (r.seriesId === e && r.id !== t)) && delete n[i];
-      }
-    })(e.seriesId, e.id),
-      (i[r] = {
+    ((i[r] = {
         kind: e.kind,
         id: e.id,
         name: e.name,
@@ -3661,6 +3652,7 @@ import {
             teaserSound: settings().heroTeaserSound,
             onPlay: (e) =>
               pushRoute("player", {
+                resumeAt: (progressFor("movie", e.id) || {}).position || 0,
                 item: {
                   kind: "movie",
                   id: e.id,
@@ -4379,6 +4371,10 @@ import {
         class: "osd-button osd-button-wide focusable",
         text: translate("player.skipIntro"),
       }),
+      restart = createElement("div", {
+        class: "osd-button osd-button-wide focusable",
+        text: "↺  " + translate("player.startOver"),
+      }),
       prevEp = createElement("div", {
         class: "osd-button osd-button-wide focusable",
         text: "⏮  " + translate("player.prevEpisode"),
@@ -4438,7 +4434,7 @@ import {
           class: "osd-controls",
           "data-focus-memory": "osd",
         },
-        [_, T, n ? null : E, n ? null : prevEp, n ? null : O, n ? null : epBtn, F, L],
+        [_, T, n ? null : restart, n ? null : E, n ? null : prevEp, n ? null : O, n ? null : epBtn, F, L],
       ),
       D = createElement(
         "div",
@@ -4617,7 +4613,7 @@ import {
       let to = N + (step || 1);
       if (!I || to < 0 || to >= I.length) return;
       let n = I[to],
-        saved = step < 0 ? progressFor("episode", n.id) : null;
+        saved = progressFor("episode", n.id);
       (ne(),
         replaceRoute(
           "player",
@@ -4636,6 +4632,14 @@ import {
         (prevEp.hidden = !(has && N > 0)),
         (O.hidden = !A),
         (epBtn.hidden = !(has && I.length > 1)));
+    }
+    // Opened from History or search, a channel arrives alone: fetch its category to zap in.
+    function loadSiblings() {
+      if (!n || (e.siblings && e.siblings.length > 1) || !t.categoryId) return;
+      runAsync(null, null, function* () {
+        let list = yield liveStreams(t.categoryId);
+        !p && list.some((c) => String(c.id) === String(t.id)) && (e.siblings = list);
+      }).catch(() => {});
     }
     // Opened from Continue Watching, History or Home, an episode arrives with no list (or
     // only its own season): fetch the series so Previous/Next work across all seasons.
@@ -4914,7 +4918,9 @@ import {
         } else if (s === T) {
           let e = toggleFavourite(t);
           (H(), showToast(e ? "Added to favourites" : "Removed from favourites"), V());
-        } else if (s === E)
+        } else if (s === restart)
+          ((a.__floor = 0), a.options && (a.options.resumeAt = 0), a.seekTo(0), V());
+        else if (s === E)
           !(function () {
             let t,
               n = Xi(e.seriesId),
@@ -5058,6 +5064,7 @@ import {
           B.appendChild(epPanel),
           syncEpisodeButtons(),
           loadAllEpisodes(),
+          loadSiblings(),
           t.appendChild(B),
           H(),
           ee(),
@@ -5137,17 +5144,21 @@ import {
           let n = 0;
           if (
             (i === KEY_UP || i === KEY_CHANNEL_UP
-              ? (n = -1)
-              : (i === KEY_DOWN || i === KEY_CHANNEL_DOWN) && (n = 1),
+              ? (n = 1)
+              : (i === KEY_DOWN || i === KEY_CHANNEL_DOWN) && (n = -1),
             0 !== n)
           ) {
-            let i = e.siblings.length,
-              r = ((null == e.index ? 0 : e.index) + n + i) % i;
+            let list = e.siblings.every((c) => null != c.number)
+                ? e.siblings.slice().sort((x, y) => x.number - y.number)
+                : e.siblings,
+              at = list.findIndex((c) => String(c.id) === String(t.id)),
+              i = list.length,
+              r = ((at < 0 ? 0 : at) + n + i) % i;
             return (
               ne(),
               replaceRoute("player", {
-                channel: e.siblings[r],
-                siblings: e.siblings,
+                channel: list[r],
+                siblings: list,
                 index: r,
                 previous: t,
               }),
@@ -5197,13 +5208,18 @@ import {
         class: "button focusable",
         text: "★  Favourite",
       }),
+      over = createElement("div", {
+        class: "button focusable details-restart",
+        text: "↺  " + translate("player.startOver"),
+        hidden: "hidden",
+      }),
       g = createElement(
         "div",
         {
           class: "details-actions",
           "data-focus-memory": "details-actions",
         },
-        [f, p],
+        [f, over, p],
       ),
       v = createElement(
         "div",
@@ -5242,7 +5258,8 @@ import {
         ].filter(Boolean);
         ((m.textContent = n.join("   ·   ")), (h.textContent = t.plot || ""));
         let i = progressFor("movie", e.id);
-        (i && (f.textContent = "▶  Resume  ·  " + Math.floor(i.position / 60) + " min in"),
+        ((over.hidden = !i),
+          i && (f.textContent = "▶  Resume  ·  " + Math.floor(i.position / 60) + " min in"),
           x(),
           focusInto(s, f));
       });
@@ -5268,7 +5285,8 @@ import {
           let si = t.seasons.findIndex((x) => x.episodes.indexOf(last) >= 0);
           si >= 0 && (o = si);
         }
-        ((m.textContent = n.join("   ·   ")),
+        ((over.hidden = !last),
+          (m.textContent = n.join("   ·   ")),
           (h.textContent = t.plot || ""),
           (f.textContent = last
             ? "▶  Resume  ·  S" + last.season + "E" + last.episodeNumber
@@ -5361,8 +5379,8 @@ import {
     }
     // The player gets every episode of every season, so Previous / Next carry on across
     // the end of a season instead of stopping there.
-    function L(t) {
-      let n = progressFor("episode", t.id),
+    function L(t, fromStart) {
+      let n = fromStart ? null : progressFor("episode", t.id),
         r = allEpisodes(l);
       (r.indexOf(t) < 0 && (r = [t]),
         pushRoute(
@@ -5390,14 +5408,14 @@ import {
       s.appendChild(y),
       s.addEventListener("focus-activate", (t) => {
         let n = t.target;
-        if (n === f)
+        if (n === f || n === over)
           return void ("series" === e.kind
             ? (function () {
                 if (!l || !l.seasons.length) return;
                 let e = lastWatched();
                 // (A season can come back empty; start from the first episode that exists.)
                 let first = l.seasons.filter((s) => s.episodes.length)[0];
-                (e = e || (first && first.episodes[0])) && L(e);
+                (e = e || (first && first.episodes[0])) && L(e, n === over);
               })()
             : (function () {
                 let t = progressFor("movie", e.id);
@@ -5409,7 +5427,7 @@ import {
                     poster: l ? l.poster : null,
                     ext: l ? l.ext : (e.item && e.item.ext) || "mp4",
                   },
-                  resumeAt: t ? t.position : 0,
+                  resumeAt: t && n !== over ? t.position : 0,
                 });
               })());
         if (n === p) {
@@ -6173,25 +6191,6 @@ import {
         }
       });
     }
-    var __cdT = null,
-      __cdI = -1;
-    function __cd(i) {
-      __cdI = i;
-      __cdT && clearTimeout(__cdT);
-      __cdT = setTimeout(function () {
-        __cdT = null;
-        __cdI = -1;
-        T(i);
-      }, 160);
-    }
-    function __cf() {
-      if (!__cdT) return null;
-      clearTimeout(__cdT);
-      __cdT = null;
-      var i = __cdI;
-      __cdI = -1;
-      return i >= 0 ? T(i) : null;
-    }
     function L(e) {
       "live" === e.kind
         ? pushRoute("player", {
@@ -6217,7 +6216,7 @@ import {
           n = Number(t.getAttribute("data-index"));
         isNaN(n) ||
           (t.classList.contains("category-button")
-            ? (S.scrollTo(n), n !== l && __cd(n))
+            ? S.scrollTo(n)
             : (_.scrollTo(n), y && t.__item && y.show(t.__item)));
       }),
       k.addEventListener("focus-activate", (e) => {
@@ -6225,22 +6224,13 @@ import {
         if (t === c) return (x(!0), b.reset(), void focusElement(b.firstKey()));
         if (t.classList.contains("category-button")) {
           x(!1);
-          var __p = __cf();
-          if (!__p) {
-            // Nothing is loaded for this category - it failed, or came back empty - so OK
-            // tries again rather than only moving away and back doing so.
-            var __ix = Number(t.getAttribute("data-index"));
-            isNaN(__ix) || (__ix === l && a.length) || (__p = T(__ix));
-          }
-          if (__p && __p.then) {
-            __p.then(function () {
-              var q = f.querySelector(".channel-row, .card");
-              q && focusElement(q);
-            });
-            return;
-          }
-          let e = f.querySelector(".channel-row, .card");
-          e && focusElement(e);
+          // OK is what opens a category (again, if it failed or came back empty).
+          let ix = Number(t.getAttribute("data-index")),
+            load = isNaN(ix) || (ix === l && a.length) ? Promise.resolve() : T(ix);
+          load.then(() => {
+            let q = f.querySelector(".channel-row, .card");
+            q && (isNaN(ix) || l === ix) && focusedElement() === t && focusElement(q);
+          });
         } else if (t.__item) {
           if (y)
             return void (y.isPreviewing(t.__item)
@@ -6493,7 +6483,11 @@ import {
           if (t && t.__item)
             return (
               (function (e, t) {
-                (delete channelHealth()[di(e, t)], ci());
+                let all = channelHealth(),
+                  series = (all[di(e, t)] || {}).seriesId;
+                delete all[di(e, t)];
+                if (series) for (let k of Object.keys(all)) all[k].seriesId === series && delete all[k];
+                ci();
               })(t.__item.kind, t.__item.id),
               showToast("Removed from Continue Watching"),
               n(),
@@ -7487,7 +7481,7 @@ import {
         let t = Number(e.target.getAttribute("data-index"));
         isNaN(t) ||
           (e.target.classList.contains("category-button")
-            ? (x.scrollTo(t), t !== s && C(t))
+            ? x.scrollTo(t)
             : (k.scrollTo(t), e.target.__item && f.show(e.target.__item)));
       }),
       g.addEventListener("focus-activate", (e) => {
@@ -7495,8 +7489,11 @@ import {
         if (n === l) return (y(!0), p.reset(), void focusElement(p.firstKey()));
         if (n.classList.contains("category-button")) {
           y(!1);
-          let e = c.querySelector(".channel-row");
-          e && focusElement(e);
+          let i = Number(n.getAttribute("data-index"));
+          (i !== s ? C(i) : Promise.resolve()).then(() => {
+            let e = c.querySelector(".channel-row");
+            e && s === i && focusElement(e);
+          });
         } else
           n.__item &&
             (f.isPreviewing(n.__item)
